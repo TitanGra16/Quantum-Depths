@@ -1,51 +1,80 @@
 # Quantum Depths
 
-Quantum Depths è un gioco di ruolo testuale a turni ambientato in un dungeon. Il progetto include esplorazione, combattimenti, creazione del gruppo, inventario, missioni e salvataggio delle partite.
+Quantum Depths is a turn-based, text-based dungeon role-playing game built in Java. Players form a party, explore a randomly populated dungeon, fight monsters, collect equipment and treasure, interact with merchants, complete quests, and save or reload a game.
 
-![Schermata di Quantum Depths](image.png)
+![Quantum Depths console intro screen](./image.png)
 
-## Stato del progetto
+## Project background
 
-Progetto universitario recuperato da una sola copia disponibile. La cronologia originale non è disponibile: il repository non ricostruisce né simula i commit mancanti. Il codice è presentato nello stato in cui è stato recuperato e potrebbe richiedere interventi per essere eseguito su ambienti recenti.
+This project was created as a group assignment for the Object-Oriented Programming Laboratory course at the University of L'Aquila. It was recovered from a local copy; the original Git history was not available, so this repository preserves the recovered source without reconstructing or fabricating past commits.
 
-## Requisiti
+The application is a university project and a work in progress, not a production-ready game. Its command-line flows are interactive, and the automated tests do not cover every complete gameplay path.
 
-- Java 21 o successivo
-- Maven
+## Features
 
-## Compilazione e test
+- Create a party and choose a difficulty.
+- Explore a grid-based dungeon with randomly generated rooms, encounters, traps, treasure, and hidden passages.
+- Take turns in combat; use weapons, spells, equipment, and consumable items.
+- Manage inventory, trade with merchants, and progress through quests.
+- Save, load, and delete named games as JSON files.
 
-I comandi vanno eseguiti dalla cartella del progetto Java:
+## Technology and design
 
-```bash
-cd dungeon-quest
-mvn test
+- Java 21
+- Maven, with a Maven Wrapper pinned to 3.9.15
+- JUnit 5
+- Jackson for JSON persistence
+- Log4j 2 for application logging
+- Lombok for selected generated boilerplate
+
+The code is organized as a console application with separate model, service, and view packages. `runner.Runner` starts the application; `GameManager` coordinates the game loop, services implement game and persistence operations, and views handle console interaction. The `datamodel` package contains game state, players, rooms, maps, items, and quests.
+
+Object-oriented concepts in the code include entity inheritance, interfaces for combat operations, encapsulated game objects, enums for game state and actions, and functional interfaces for spell and consumable effects. `FileServiceImpl` uses a singleton-style accessor. The code also includes service and utility classes; this description does not imply a broader architecture or design pattern that is not present.
+
+```mermaid
+flowchart LR
+    Runner[runner.Runner] --> Manager[service.impl.GameManager]
+    Runner --> Views[view]
+    Manager --> Services[service]
+    Manager --> Views
+    Services --> Model[datamodel]
+    GameService[GameService] --> StateService[GameStateService]
+    StateService --> FileService[FileServiceImpl]
+    FileService --> Jackson[Jackson JSON]
+    Views --> Input[GameInputManager]
 ```
 
-Per compilare senza eseguire i test:
+The original [Draw.io class diagram](./class-diagram/DungeonQuestFinal.drawio) is retained unchanged as historical documentation. Its package-level structure corresponds to the source layout, but individual class details may not reflect every later change.
+
+## Build, test, and run
+
+Requirements: a Java 21 JDK and network access on the first Wrapper run so Maven and dependencies can be downloaded.
 
 ```bash
-mvn clean compile
+git clone https://github.com/TitanGra16/Progetto_LPO.git
+cd Progetto_LPO/dungeon-quest
+./mvnw clean verify
+./mvnw exec:java
 ```
 
-## Avvio
-
-Dalla cartella `dungeon-quest`:
+On Windows, use `.\mvnw.cmd` in place of `./mvnw`. To run the test suite separately:
 
 ```bash
-mvn exec:java
+./mvnw clean test
 ```
 
-Il progetto usa il plugin Maven Exec configurato per avviare `runner.Runner`. Le partite salvate vengono create nella cartella `dungeon-quest/data/`, che è esclusa da Git.
+The Maven project is in `dungeon-quest/`, not the repository root. A GitHub Actions workflow is configured to run `clean verify` on pushes and pull requests targeting `Main`.
 
-## Struttura
+## Saves and logs
 
-- `dungeon-quest/` — codice Java, risorse e test
-- `class-diagram/` — diagramma delle classi in formato draw.io
-- `image.png` — schermata del gioco
+Game saves and runtime logs are written beneath `dungeon-quest/data/`. This directory is excluded from Git so local save files and logs are not published. Named saves use JSON files in that directory.
 
-La relazione originale non è inclusa perché contiene dati di contatto e identificativi dei membri del gruppo. Potrà essere aggiunta in una copia ripulita e dopo aver concordato la pubblicazione con gli altri autori.
+## Team and attribution
 
-## Licenza
+The recovered source contains `@author` tags for Giuseppe Maglione, Marco Marinanza, and Daniplant (the name/handle as recorded in the source). Tags naming Giuseppe appear on selected model classes and on classes including `GameService`, `MapService`, `InventoryService`, and `PlayerTradingUtility`. These source comments are partial attribution evidence, not a complete record of each member's work or a claim of sole authorship.
 
-Al momento il repository non include una licenza. Prima di aggiungerne una o autorizzare il riutilizzo del codice, concorda la scelta con gli altri autori del progetto.
+The original project report is not included because it contains personal identifying and contact information. No percentages of contribution or individual roles are asserted here.
+
+## License
+
+No license is currently included. As a group project, licensing and reuse should be agreed with the other authors before a license is added.

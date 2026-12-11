@@ -1,6 +1,7 @@
 package combat_test;
 import java.awt.Point;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
@@ -53,8 +54,7 @@ public class PlayerCombatServiceTest {
     @Test
     void testUseSpecialAbility() {
         Player p = new Player("TestPlayer", 100, "Human", new Point(0,0), 1, new Inventory(10), null, 0, 10, 5, 10, 0, new PlayerClass());
-        boolean result = PlayerCombatUtility.useSpecialAbility(p);
-        assertTrue(result || !result); // Solo verifica che non lanci eccezioni
+        assertFalse(PlayerCombatUtility.useSpecialAbility(p));
     }
 
     /**

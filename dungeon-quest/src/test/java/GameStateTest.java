@@ -1,4 +1,5 @@
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 import datamodel.enums.EntityStatusEffect;
@@ -22,16 +23,15 @@ import datamodel.Trap;
 import datamodel.Weapon;
 import datamodel.enums.Direction;
 
-import java.io.File;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 public class GameStateTest {
 
     private static final String TEST_SAVE_NAME = "test_save";
-    private static final String SAVE_DIRECTORY = "univaq-dungeon-quest-weshowspeed/dungeon-quest/src/test/data";
+    @TempDir
+    private Path tempDirectory;
 
     private GameState createSampleGameState() {
         Player player = new Player();
@@ -47,23 +47,12 @@ public class GameStateTest {
         return state;
     }
 
-    @AfterEach
-    void cleanup() {
-        // Delete the test save file after each test
-        File file = Paths.get(SAVE_DIRECTORY, TEST_SAVE_NAME + ".json").toFile();
-        if (file.exists()) {
-            file.delete();
-        }
-    }
-
     @Test
     void testSaveAndLoadGameState() {
         GameState state = createSampleGameState();
-        // Save the game state
-        boolean saveResult = GameStateService.saveGameStateWithName(state, TEST_SAVE_NAME);
+        boolean saveResult = GameStateService.saveGameStateWithName(state, TEST_SAVE_NAME, tempDirectory);
         assertTrue(saveResult, "Game state should be saved successfully");
-        // Load the game state
-        GameState loadedState = GameStateService.loadGameStateWithName(TEST_SAVE_NAME);
+        GameState loadedState = GameStateService.loadGameStateWithName(TEST_SAVE_NAME, tempDirectory);
         assertNotNull(loadedState, "Loaded game state should not be null");
         assertNotNull(loadedState.getParty(), "Loaded party should not be null");
         assertEquals(1, loadedState.getParty().getPlayers().size(), "Loaded party should have one player");
@@ -75,9 +64,8 @@ public class GameStateTest {
     void testListSaveFiles() {
         GameState state = createSampleGameState();
         // Save the game state
-        GameStateService.saveGameStateWithName(state, TEST_SAVE_NAME);
-        // List save files
-        String[] saves = GameStateService.listSaveFiles();
+        GameStateService.saveGameStateWithName(state, TEST_SAVE_NAME, tempDirectory);
+        String[] saves = GameStateService.listSaveFiles(tempDirectory);
         assertNotNull(saves, "Save files list should not be null");
         boolean found = false;
         for (String name : saves) {
@@ -90,7 +78,7 @@ public class GameStateTest {
     }
 
     @Test
-    void testSaveAndPrintFullGameState() throws Exception {
+    void testSaveAndLoadFullGameState() {
         Player player = new Player();
         player.setName("FullPlayer");
         player.setHealth(150);
@@ -105,17 +93,15 @@ public class GameStateTest {
         state.setParty(party);
         state.setCurrentMap(map);
         state.setMissionObjective(quest);
-        // Print the JSON before saving
-        ObjectMapper mapper = new ObjectMapper();
-        String json = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(state);
-        System.out.println("Serialized GameState:\n" + json);
-        // Save the game state
-        boolean saveResult = GameStateService.saveGameStateWithName(state, "full_test_save");
+        boolean saveResult = GameStateService.saveGameStateWithName(state, "full_test_save", tempDirectory);
         assertTrue(saveResult, "Full GameState should be saved successfully");
+        GameState loadedState = GameStateService.loadGameStateWithName("full_test_save", tempDirectory);
+        assertNotNull(loadedState);
+        assertEquals("Main Quest", loadedState.getMissionObjective().getName());
     }
 
     @Test
-    void testSaveAndPrintFullyPopulatedGameState() throws Exception {
+    void testSaveAndLoadFullyPopulatedGameState() {
         // Create a fully populated Player
         Player player = new Player();
         player.setName("FullPlayer");
@@ -194,12 +180,42 @@ public class GameStateTest {
         state.setParty(party);
         state.setCurrentMap(map);
         state.setMissionObjective(quest);
-        // Print the JSON before saving
-        ObjectMapper mapper = new ObjectMapper();
-        String json = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(state);
-        System.out.println("Serialized FULL GameState:\n" + json);
-        // Save the game state
-        boolean saveResult = GameStateService.saveGameStateWithName(state, "fully_populated_test_save");
+        boolean saveResult = GameStateService.saveGameStateWithName(state, "fully_populated_test_save", tempDirectory);
         assertTrue(saveResult, "Fully populated GameState should be saved successfully");
+        GameState loadedState = GameStateService.loadGameStateWithName("fully_populated_test_save", tempDirectory);
+        assertNotNull(loadedState);
+        assertEquals(1, loadedState.getParty().getPlayers().size());
+        assertTrue(loadedState.getCurrentMap().getWorldGrid()[0][0].getEntities().get(0) instanceof Monster);
+        assertTrue(loadedState.getParty().getPlayers().iterator().next().getInventory().getItems().get(0)
+                instanceof Weapon);
+    }
+
+    @Test
+    void testRejectsSaveNamesThatCouldEscapeTheSaveDirectory() {
+        GameState state = createSampleGameState();
+        assertFalse(GameStateService.saveGameStateWithName(state, "../outside", tempDirectory));
+        assertNull(GameStateService.loadGameStateWithName("../outside", tempDirectory));
+        assertFalse(GameStateService.deleteSave("../outside", tempDirectory));
+    }
+
+    @Test
+    void testRoundTripsSaveNamesWithSpacesAndUnicodeLetters() {
+        GameState state = createSampleGameState();
+        String saveName = "\u00C9quipe de Test";
+
+        assertTrue(GameStateService.saveGameStateWithName(state, saveName, tempDirectory));
+        GameState loadedState = GameStateService.loadGameStateWithName(saveName, tempDirectory);
+
+        assertNotNull(loadedState);
+        assertEquals("TestPlayer", loadedState.getParty().getPlayers().iterator().next().getName());
+        assertArrayEquals(new String[] { saveName }, GameStateService.listSaveFiles(tempDirectory));
+    }
+
+    @Test
+    void testDeletesSaveFromSuppliedDirectory() {
+        GameState state = createSampleGameState();
+        assertTrue(GameStateService.saveGameStateWithName(state, TEST_SAVE_NAME, tempDirectory));
+        assertTrue(GameStateService.deleteSave(TEST_SAVE_NAME, tempDirectory));
+        assertArrayEquals(new String[0], GameStateService.listSaveFiles(tempDirectory));
     }
 }

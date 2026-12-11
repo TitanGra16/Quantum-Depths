@@ -17,6 +17,7 @@ public class DialogueServiceTest {
         m.setName("TestMerchant");
         String dialogue = DialogueService.talkTo(m);
         assertNotNull(dialogue);
+        assertFalse(dialogue.isBlank());
     }
 
     /**
@@ -29,7 +30,8 @@ public class DialogueServiceTest {
         boolean added = DialogueService.addDialogue(m, "Ciao!");
         assertTrue(added);
         boolean removed = DialogueService.removeDialogue(m, "Ciao!");
-        assertTrue(removed || !removed); // Only checks that no exception is thrown
+        assertFalse(removed, "A merchant must retain at least the minimum number of dialogues");
+        assertTrue(m.getDialogues().contains("Ciao!"));
     }
 
     /**
@@ -51,5 +53,6 @@ public class DialogueServiceTest {
         m.setName("TestMerchant");
         String dialogue = DialogueService.getDialogueByType(m, "greeting");
         assertNotNull(dialogue);
+        assertFalse(dialogue.isBlank());
     }
 }

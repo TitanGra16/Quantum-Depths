@@ -3,6 +3,7 @@ package service.impl;
 import java.awt.Point;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 import org.apache.logging.log4j.LogManager;
@@ -40,13 +41,14 @@ public class MapService {
     /**
      * Random instance for generating random content.
      */
-    private static final Random random = new Random();
+    private final Random random;
 
-    /**
-     * Private constructor.
-     */
-    private MapService() {
-        // Utility class should not be instantiated
+    public MapService() {
+        this(new Random());
+    }
+
+    public MapService(Random random) {
+        this.random = Objects.requireNonNull(random, "random");
     }
 
     /**

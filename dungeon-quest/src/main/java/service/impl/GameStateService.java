@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.InvalidPathException;
+import java.util.stream.Stream;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -228,19 +229,26 @@ public class GameStateService {
      * @return true if the save was successful, false otherwise.
      */
     public static boolean saveGameStateWithName(GameState state, String saveName) {
-        if (state == null || saveName == null || saveName.trim().isEmpty()) {
+        return saveGameStateWithName(state, saveName, Paths.get(SAVE_DIRECTORY));
+    }
+
+    /**
+     * Saves the game with a specific name to the supplied directory.
+     *
+     * @param state         the game state to save
+     * @param saveName      the file name without extension
+     * @param saveDirectory the directory in which to save the game
+     * @return true if the save was successful, false otherwise
+     */
+    public static boolean saveGameStateWithName(GameState state, String saveName, Path saveDirectory) {
+        if (state == null) {
             System.err.println("Invalid game state or save name");
             return false;
         }
 
         try {
-            Path savePath = Paths.get(SAVE_DIRECTORY);
-
-            if (!Files.exists(savePath)) {
-                Files.createDirectories(savePath);
-            }
-
-            Path filePath = savePath.resolve(saveName + ".json");
+            Path filePath = resolveSaveFilePath(saveDirectory, saveName);
+            Files.createDirectories(filePath.getParent());
             // Delegate to FileServiceImpl for actual serialization
             FileServiceImpl.getInstance().save(state, filePath);
 
@@ -248,10 +256,10 @@ public class GameStateService {
             return true;
 
         } catch (InvalidPathException e) {
-            LOGGER.error("Invalid save path for game state: {}\\{}.json", SAVE_DIRECTORY, saveName, e);
+            LOGGER.error("Invalid save name or directory for game state: {}", saveName, e);
             return false;
         } catch (SecurityException e) {
-            LOGGER.error("Insufficient permissions to write the save file in '{}': {}", SAVE_DIRECTORY, e.getMessage(),
+            LOGGER.error("Insufficient permissions to write the save file in '{}': {}", saveDirectory, e.getMessage(),
                          e);
             return false;
         } catch (RuntimeException | IOException e) {
@@ -267,13 +275,20 @@ public class GameStateService {
      * @return The loaded GameState object, or null if loading failed.
      */
     public static GameState loadGameStateWithName(String saveName) {
-        if (saveName == null || saveName.trim().isEmpty()) {
-            System.err.println("Invalid save name");
-            return null;
-        }
+        return loadGameStateWithName(saveName, Paths.get(SAVE_DIRECTORY));
+    }
+
+    /**
+     * Loads a named game state from the supplied directory.
+     *
+     * @param saveName      the file name without extension
+     * @param saveDirectory the directory containing the save
+     * @return the loaded state, or null if loading failed
+     */
+    public static GameState loadGameStateWithName(String saveName, Path saveDirectory) {
 
         try {
-            Path filePath = Paths.get(SAVE_DIRECTORY, saveName + ".json");
+            Path filePath = resolveSaveFilePath(saveDirectory, saveName);
             File saveFile = filePath.toFile();
 
             if (!saveFile.exists()) {
@@ -288,10 +303,10 @@ public class GameStateService {
             return state;
 
         } catch (InvalidPathException e) {
-            LOGGER.error("Invalid save path for game state: {}\\{}.json", SAVE_DIRECTORY, saveName, e);
+            LOGGER.error("Invalid save name or directory for game state: {}", saveName, e);
             return null;
         } catch (SecurityException e) {
-            LOGGER.error("Insufficient permissions to read the save file in '{}': {}", SAVE_DIRECTORY, e.getMessage(),
+            LOGGER.error("Insufficient permissions to read the save file in '{}': {}", saveDirectory, e.getMessage(),
                          e);
             return null;
         } catch (RuntimeException e) {
@@ -306,25 +321,79 @@ public class GameStateService {
      * @return Array of save file names (without extension).
      */
     public static String[] listSaveFiles() {
-        try {
-            Path savePath = Paths.get(SAVE_DIRECTORY);
+        return listSaveFiles(Paths.get(SAVE_DIRECTORY));
+    }
 
-            if (!Files.exists(savePath) || !Files.isDirectory(savePath)) {
+    /**
+     * Lists named save files in a supplied directory.
+     *
+     * @param saveDirectory the directory containing saves
+     * @return save file names without extensions
+     */
+    public static String[] listSaveFiles(Path saveDirectory) {
+        if (saveDirectory == null) {
+            return new String[0];
+        }
+
+        try {
+            if (!Files.isDirectory(saveDirectory)) {
                 return new String[0];
             }
 
-            return Files.list(savePath)
-                   .filter(path -> path.toString().endsWith(".json"))
-            .map(path -> {
-                String fileName = path.getFileName().toString();
-                return fileName.substring(0, fileName.length() - 5);
-            })
-            .toArray(String[]::new);
-
-        } catch (IOException e) {
-            System.err.println("Error listing save files: " + e.getMessage());
+            try (Stream<Path> files = Files.list(saveDirectory)) {
+                return files
+                       .filter(Files::isRegularFile)
+                       .map(path -> path.getFileName().toString())
+                       .filter(fileName -> fileName.endsWith(".json"))
+                       .map(fileName -> fileName.substring(0, fileName.length() - 5))
+                       .sorted()
+                       .toArray(String[]::new);
+            }
+        } catch (IOException | SecurityException e) {
+            LOGGER.error("Error listing save files in '{}': {}", saveDirectory, e.getMessage(), e);
             return new String[0];
         }
+    }
+
+    /**
+     * Deletes a named save from the default save directory.
+     *
+     * @param saveName the file name without extension
+     * @return true if a save was deleted, false otherwise
+     */
+    public static boolean deleteSave(String saveName) {
+        return deleteSave(saveName, Paths.get(SAVE_DIRECTORY));
+    }
+
+    /**
+     * Deletes a named save from the supplied directory.
+     *
+     * @param saveName the file name without extension
+     * @param saveDirectory the directory containing the save
+     * @return true if a save was deleted, false otherwise
+     */
+    public static boolean deleteSave(String saveName, Path saveDirectory) {
+        try {
+            return Files.deleteIfExists(resolveSaveFilePath(saveDirectory, saveName));
+        } catch (IOException | SecurityException | InvalidPathException e) {
+            LOGGER.error("Unable to delete save '{}': {}", saveName, e.getMessage(), e);
+            return false;
+        }
+    }
+
+    static Path resolveSaveFilePath(Path saveDirectory, String saveName) {
+        if (saveDirectory == null || saveName == null
+                || !saveName.matches("[\\p{L}\\p{N}][\\p{L}\\p{N} ._-]{0,63}")) {
+            throw new InvalidPathException(String.valueOf(saveName),
+                    "Save names must be 1-64 letters or numbers, spaces, dots, underscores or hyphens");
+        }
+
+        Path normalizedDirectory = saveDirectory.toAbsolutePath().normalize();
+        Path saveFile = normalizedDirectory.resolve(saveName + ".json").normalize();
+        if (!normalizedDirectory.equals(saveFile.getParent())) {
+            throw new InvalidPathException(saveName, "Save file must remain inside the save directory");
+        }
+        return saveFile;
     }
 
     /**
@@ -377,11 +446,11 @@ public class GameStateService {
      * @return true if a save file with that name exists, false otherwise.
      */
     public static boolean hasSavedGame(String saveName) {
-        if (saveName == null || saveName.trim().isEmpty()) {
+        try {
+            return Files.exists(resolveSaveFilePath(Paths.get(SAVE_DIRECTORY), saveName));
+        } catch (InvalidPathException e) {
             return false;
         }
-        Path filePath = Paths.get(SAVE_DIRECTORY, saveName + ".json");
-        return Files.exists(filePath);
     }
 
     /**

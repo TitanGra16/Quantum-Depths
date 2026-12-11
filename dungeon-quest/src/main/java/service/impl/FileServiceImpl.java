@@ -2,6 +2,7 @@ package service.impl;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -27,7 +28,7 @@ import service.utils.PlayerSpellUtility;
  */
 public class FileServiceImpl extends AbstractSaveServiceFactory {
 
-    private static final String DEFAULT_SAVE_PATH = "data/gameState.json";
+    private static final String DEFAULT_SAVE_PATH = "data/savegame.json";
     private final ObjectMapper mapper;
     private static FileServiceImpl instance;
 
@@ -217,24 +218,7 @@ public class FileServiceImpl extends AbstractSaveServiceFactory {
      */
     @Override
     public void save(@NonNull GameState gameState) {
-        // Create the default path
-        Path path = Paths.get(DEFAULT_SAVE_PATH);
-        File file = new File(path.toString());
-
-        // Create parent directories if they don't exist
-        try {
-            file.getParentFile().mkdirs();
-
-            // Create the file if it doesn't exist
-            if (!file.exists()) {
-                file.createNewFile();
-            }
-
-            mapper.writerWithDefaultPrettyPrinter().writeValue(file, gameState);
-
-        } catch (IOException ex) {
-            throw new RuntimeException("Failed to save game state to file: " + file.getAbsolutePath(), ex);
-        }
+        save(gameState, Paths.get(DEFAULT_SAVE_PATH));
     }
 
     /**
@@ -246,22 +230,15 @@ public class FileServiceImpl extends AbstractSaveServiceFactory {
      * @throws RuntimeException if the file cannot be created or written to.
      */
     public void save(@NonNull GameState gameState, @NonNull Path savePath) {
-        // Create the default path
-        File file = new File(savePath.toString());
-
-        // Create parent directories if they don't exist
         try {
-            file.getParentFile().mkdirs();
-
-            // Create the file if it doesn't exist
-            if (!file.exists()) {
-                file.createNewFile();
+            Path absolutePath = savePath.toAbsolutePath().normalize();
+            Path parent = absolutePath.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
             }
-
-            mapper.writerWithDefaultPrettyPrinter().writeValue(file, gameState);
-
+            mapper.writerWithDefaultPrettyPrinter().writeValue(absolutePath.toFile(), gameState);
         } catch (IOException ex) {
-            throw new RuntimeException("Failed to save game state to file: " + file.getAbsolutePath(), ex);
+            throw new RuntimeException("Failed to save game state to file: " + savePath.toAbsolutePath(), ex);
         }
     }
 

@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.stream.Stream;
 
 import datamodel.GameState;
 import datamodel.Map;
@@ -282,17 +283,13 @@ public class GameService {
             LOGGER.warn("No game state to save");
             return false;
         }
-        if (saveName == null || saveName.trim().isEmpty()) {
-            LOGGER.error("Invalid save name");
-            return false;
-        }
         try {
-            Path path = Paths.get("data", saveName + ".json");
+            Path path = GameStateService.resolveSaveFilePath(Paths.get("data"), saveName);
             FileServiceImpl.getInstance().save(currentGameState, path);
             LOGGER.info("Game saved successfully as: {}", saveName);
             return true;
         } catch (InvalidPathException ex) {
-            LOGGER.error("Invalid save path for game state: data/{}.json", saveName, ex);
+            LOGGER.error("Invalid save name or path for game state: {}", saveName, ex);
             return false;
         } catch (RuntimeException ex) {
             LOGGER.error("Failed to save game as '{}': {}", saveName, ex.getMessage(), ex);
@@ -343,7 +340,7 @@ public class GameService {
         LOGGER.info("Loading saved game: {}", saveName);
 
         try {
-            Path filePath = Paths.get("data", saveName + ".json");
+            Path filePath = GameStateService.resolveSaveFilePath(Paths.get("data"), saveName);
             GameState loadedState = new GameState();
             FileServiceImpl.getInstance().load(loadedState, filePath);
 
@@ -406,17 +403,19 @@ public class GameService {
     public static String[] listSaveFiles() {
         try {
             Path savePath = Paths.get("data");
-            if (!Files.exists(savePath) || !Files.isDirectory(savePath)) {
+            if (!Files.isDirectory(savePath)) {
                 return new String[0];
             }
-            return Files.list(savePath)
-                   .filter(path -> path.toString().endsWith(".json"))
-            .map(path -> {
-                String fileName = path.getFileName().toString();
-                return fileName.substring(0, fileName.length() - 5);
-            })
-            .toArray(String[]::new);
-        } catch (IOException | InvalidPathException ex) {
+            try (Stream<Path> files = Files.list(savePath)) {
+                return files
+                       .filter(Files::isRegularFile)
+                       .map(path -> path.getFileName().toString())
+                       .filter(fileName -> fileName.endsWith(".json"))
+                       .map(fileName -> fileName.substring(0, fileName.length() - 5))
+                       .sorted()
+                       .toArray(String[]::new);
+            }
+        } catch (IOException | InvalidPathException | SecurityException ex) {
             LOGGER.error("Error listing save files: {}", ex.getMessage(), ex);
             return new String[0];
         }

@@ -4,9 +4,6 @@ import view.utils.ConsoleColors;
 import view.utils.GameInputManager;
 import view.ConsoleView;
 
-import java.io.File;
-import java.nio.file.Paths;
-
 import service.impl.GameService;
 import service.impl.GameStateService;
 
@@ -49,7 +46,10 @@ public class SaveLoadView {
         GameView.clearPrint();
         System.out.println(ConsoleColors.CYAN_BOLD + "\n=== SAVE GAME ===" + ConsoleColors.RESET);
 
-        System.out.println(ConsoleColors.WHITE + "Enter save name (or type 'cancel' to cancel):" + ConsoleColors.RESET);
+        System.out.println(ConsoleColors.WHITE
+                + "Enter a save name (start with a letter or digit; then use letters/digits, spaces, "
+                + "'.', '_' or '-'; maximum 64 characters; type 'cancel' to cancel):"
+                + ConsoleColors.RESET);
         String saveName = GameInputManager.readLine().trim();
 
         if (!saveName.isEmpty() && !saveName.equalsIgnoreCase("cancel")) {
@@ -143,16 +143,10 @@ public class SaveLoadView {
 
         String selectedSave = saves[choice - 1];
         if (MenuView.showConfirmationMenu("delete save '" + selectedSave + "'")) {
-            try {
-                File saveFile = Paths.get("data", "saves", selectedSave + ".json").toFile();
-                if (saveFile.exists() && saveFile.delete()) {
-                    System.out.println(ConsoleColors.GREEN + "\nSave deleted successfully!" + ConsoleColors.RESET);
-                } else {
-                    System.out.println(ConsoleColors.RED + "\nFailed to delete save!" + ConsoleColors.RESET);
-                }
-            } catch (Exception e) {
-                System.out
-                        .println(ConsoleColors.RED + "\nError deleting save: " + e.getMessage() + ConsoleColors.RESET);
+            if (GameStateService.deleteSave(selectedSave)) {
+                System.out.println(ConsoleColors.GREEN + "\nSave deleted successfully!" + ConsoleColors.RESET);
+            } else {
+                System.out.println(ConsoleColors.RED + "\nFailed to delete save!" + ConsoleColors.RESET);
             }
             ConsoleView.pressEnterToContinue();
         }

@@ -71,8 +71,7 @@ public class PlayerTradingServiceTest {
         player.setName("Giocatore");
         player.setHealth(100);
         player.setStatusEffect(null);
-        boolean result = PlayerTradingUtility.talkTo(merchant, player);
-        assertTrue(result || !result); // Solo verifica che non lanci eccezioni
+        assertTrue(PlayerTradingUtility.talkTo(merchant, player));
     }
 
     /**

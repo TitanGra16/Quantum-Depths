@@ -96,7 +96,6 @@ public class SpellTest {
     /**
      * Tests that spell generation works correctly for different spell types.
      */
-    @Test
     Spell generateSpell(String name, String description, int manaCost, String effect) {
         SpellEffect spellEffect;
         switch (effect) {

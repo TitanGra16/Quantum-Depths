@@ -2,6 +2,7 @@ package player_test;
 import java.awt.Point;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -13,12 +14,6 @@ import datamodel.PlayerClass;
 import service.utils.PlayerProgressionUtility;
 
 public class PlayerProgressionServiceTest {
-    // @Test
-    // void testPlayerProgressionServiceInstance() {
-    //     PlayerProgressionUtility pps = new PlayerProgressionUtility();
-    //     assertNotNull(pps);
-    // }
-
     /**
      * Tests that a player can gain experience points successfully.
      */
@@ -28,6 +23,16 @@ public class PlayerProgressionServiceTest {
         boolean result = PlayerProgressionUtility.gainExperience(p, 100);
         assertTrue(result);
         assertTrue(p.getExperience() >= 100);
+    }
+
+    @Test
+    void testGainExperienceCanAdvancePlayerLevel() {
+        Player p = new Player("Test", 100, "Human", new Point(0,0), 1, new Inventory(5), null, 0, 10, 5, 10, 0,
+                new PlayerClass());
+        p.getPlayerClass().setLevel(1);
+
+        assertTrue(PlayerProgressionUtility.gainExperience(p, 200));
+        assertTrue(p.getPlayerClass().getLevel() > 1);
     }
 
     /**
@@ -92,8 +97,7 @@ public class PlayerProgressionServiceTest {
     @Test
     void testCanUseSpecialAbility() {
         Player p = new Player("Test", 100, "Human", new Point(0,0), 1, new Inventory(5), null, 0, 10, 5, 10, 0, new PlayerClass());
-        boolean canUse = PlayerProgressionUtility.canUseSpecialAbility(p);
-        assertTrue(canUse || !canUse);
+        assertFalse(PlayerProgressionUtility.canUseSpecialAbility(p));
     }
 
     /**
@@ -102,8 +106,7 @@ public class PlayerProgressionServiceTest {
     @Test
     void testCanUseUltimateAbility() {
         Player p = new Player("Test", 100, "Human", new Point(0,0), 1, new Inventory(5), null, 0, 10, 5, 10, 0, new PlayerClass());
-        boolean canUse = PlayerProgressionUtility.canUseUltimateAbility(p);
-        assertTrue(canUse || !canUse);
+        assertFalse(PlayerProgressionUtility.canUseUltimateAbility(p));
     }
 
     /**

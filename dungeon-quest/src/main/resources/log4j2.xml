@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Configuration status="WARN">
     <Appenders>
-        <!-- <File name="FileLoggerTest" fileName="src/test/logs/test-log.log">
-            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} %-5p %c{1}:%L - %m%n"/>
-        </File> -->
         <Console name="Console" target="SYSTEM_OUT">
             <PatternLayout pattern="%d{HH:mm:ss} %-5p %c{1} - %m%n"/>
         </Console>
 
-        <File name="FileLogger" fileName="src/main/resources/log/dungeon-quest.log">
+        <File name="FileLogger" fileName="data/logs/quantum-depths.log">
             <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} %-5p %c{1}:%L - %m%n"/>
         </File>
     </Appenders>
     <Loggers>
         <Root level="info">
+            <AppenderRef ref="Console"/>
             <AppenderRef ref="FileLogger"/>
         </Root>
     </Loggers>
