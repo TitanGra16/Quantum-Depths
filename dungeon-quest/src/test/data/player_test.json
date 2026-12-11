@@ -1,0 +1,45 @@
+{
+  "type" : "Player",
+  "name" : "Elias",
+  "health" : 100,
+  "race" : "Racoon",
+  "position" : {
+    "x" : 2.0,
+    "y" : 3.0
+  },
+  "initiative" : 10,
+  "inventory" : {
+    "items" : [ {
+      "type" : "ConsumableItem",
+      "name" : "Potion of nothing",
+      "value" : 20,
+      "sellable" : false,
+      "throwable" : false,
+      "rarity" : "COMMON",
+      "description" : "It doesn't do nothing",
+      "remainingUses" : 3
+    } ],
+    "capacity" : 5,
+    "coins" : 0
+  },
+  "statusEffectDuration" : 0,
+  "strength" : 15,
+  "defense" : 8,
+  "mana" : 20,
+  "experience" : 100,
+  "knownSpells" : [ {
+    "name" : "NothingBall!",
+    "description" : "Wizard's worst spell",
+    "manaRequired" : 0
+  } ],
+  "weapon" : null,
+  "rangedWeapon" : null,
+  "status" : "NORMAL",
+  "class" : {
+    "name" : "null class",
+    "level" : 1,
+    "description" : null,
+    "ultimateAbilityCooldown" : 0,
+    "specialAbilityCooldown" : 0
+  }
+}
