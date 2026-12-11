@@ -51,8 +51,8 @@ The original [Draw.io class diagram](./class-diagram/DungeonQuestFinal.drawio) i
 Requirements: a Java 21 JDK and network access on the first Wrapper run so Maven and dependencies can be downloaded.
 
 ```bash
-git clone https://github.com/TitanGra16/Progetto_LPO.git
-cd Progetto_LPO/dungeon-quest
+git clone https://github.com/TitanGra16/Quantum-Depths.git
+cd Quantum-Depths/dungeon-quest
 ./mvnw clean verify
 ./mvnw exec:java
 ```
